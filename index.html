@@ -1,0 +1,674 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Cricket Draft Online</title><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700;800&display=swap"><style>html,body{margin:0}[hidden]{display:none!important}img{max-width:100%}
+
+/* Layout: setup card, then a three-seat scoreboard, the referee's stage, and three six-slot squads. */
+:root{
+  --bg:#EAEFE8; --panel:#F7F9F4; --ink:#13201A; --muted:#55655B; --line:#C9D5C9;
+  --c0:#1E6B43; --c1:#B5301F; --c2:#1F58A8; --gold:#9A6F08; --on-p:#FFFFFF;
+  --font-display:"Barlow Condensed","Arial Narrow",Impact,sans-serif;
+  --font-body:"Barlow",system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0E1511; --panel:#16201A; --ink:#E7EFE6; --muted:#93A598; --line:#27352C;
+    --c0:#4FBF84; --c1:#F0765F; --c2:#6CA8F5; --gold:#E3B341; --on-p:#07130C; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0E1511; --panel:#16201A; --ink:#E7EFE6; --muted:#93A598; --line:#27352C;
+  --c0:#4FBF84; --c1:#F0765F; --c2:#6CA8F5; --gold:#E3B341; --on-p:#07130C; color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{
+  background:var(--bg); color:var(--ink); font-family:var(--font-body); font-size:16px; line-height:1.45;
+  padding-block:20px 48px;
+  padding-left:max(16px, env(safe-area-inset-left, 0px));
+  padding-right:max(16px, env(safe-area-inset-right, 0px));
+}
+.app{max-width:820px; margin:0 auto; display:flex; flex-direction:column; gap:16px; min-width:0}
+h1,h2,h3{font-family:var(--font-display); text-transform:uppercase; margin:0; text-wrap:balance; line-height:.98}
+.top{display:flex; justify-content:space-between; align-items:baseline; gap:12px; flex-wrap:wrap}
+.top h1{font-size:1.9rem; font-weight:800; letter-spacing:.02em}
+.top .sub{color:var(--muted); font-size:.85rem; letter-spacing:.08em; text-transform:uppercase}
+button{font:inherit; cursor:pointer}
+:focus-visible{outline:3px solid var(--gold); outline-offset:2px}
+
+.card{background:var(--panel); border:1px solid var(--line); border-radius:6px; padding:20px}
+.setup{display:flex; flex-direction:column; gap:20px}
+.setup h2{font-size:clamp(2rem,9vw,3rem); font-weight:800}
+.rules{display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; margin:0}
+.rules div{border-top:3px solid var(--ink); padding-top:6px}
+.rules dt{font-family:var(--font-display); font-size:1.7rem; font-weight:800; line-height:1}
+.rules dd{margin:2px 0 0; color:var(--muted); font-size:.9rem}
+.field{display:flex; flex-direction:column; gap:8px; min-width:0}
+.field > label,.legend{font-size:.78rem; letter-spacing:.1em; text-transform:uppercase; color:var(--muted); font-weight:600}
+.names{display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:12px}
+.names .field > label{display:flex; align-items:center; gap:6px}
+.names .field > label::before{content:""; width:10px; height:10px; background:var(--pc); display:inline-block}
+input[type=text]{
+  font:inherit; font-size:1rem; padding:12px; border-radius:4px; border:1px solid var(--line);
+  background:var(--bg); color:var(--ink); min-width:0; width:100%;
+}
+.cpu input{position:absolute; opacity:0; pointer-events:none}
+.cpu label{display:flex; align-items:center; gap:10px; cursor:pointer; font-weight:600; padding:4px 0}
+.cpu label::before{content:""; width:22px; height:22px; border:2px solid var(--ink); border-radius:3px; flex:none}
+.cpu input:checked + label::before{background:var(--ink); box-shadow:inset 0 0 0 4px var(--bg)}
+.cpu input:focus-visible + label{outline:3px solid var(--gold); outline-offset:2px}
+.primary{
+  background:var(--ink); color:var(--bg); border:0; border-radius:4px; min-height:52px; padding:0 20px;
+  font-family:var(--font-display); font-weight:800; font-size:1.3rem; letter-spacing:.06em; text-transform:uppercase;
+}
+.note{color:var(--muted); font-size:.82rem; margin:0}
+
+.sides{display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:10px}
+.side{
+  background:var(--panel); border:1px solid var(--line); border-top:5px solid var(--c);
+  border-radius:4px; padding:10px 12px 12px; display:flex; flex-direction:column; gap:4px; min-width:0; position:relative;
+}
+.side.active{border-color:var(--c); box-shadow:0 0 0 2px var(--c) inset}
+.who{font-weight:700; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; padding-right:3.2em}
+.cash{font-family:var(--font-display); font-size:2.6rem; font-weight:800; line-height:1; font-variant-numeric:tabular-nums}
+.pips{display:flex; gap:3px}
+.pips i{flex:1; max-width:24px; height:8px; border:1.5px solid var(--c); display:block}
+.pips i.on{background:var(--c)}
+.tag{position:absolute; right:10px; top:8px; font-size:.68rem; letter-spacing:.12em; text-transform:uppercase; font-weight:700; color:var(--c); visibility:hidden}
+.side.active .tag{visibility:visible}
+
+.stage{--pc:var(--c0); --on-pc:var(--on-p); display:flex; flex-direction:column; gap:14px}
+.kicker{font-size:.78rem; letter-spacing:.14em; text-transform:uppercase; color:var(--muted); font-weight:600}
+.stage h2{font-size:clamp(2.3rem,11vw,3.8rem); font-weight:800; min-height:1em; overflow-wrap:anywhere}
+.chips{display:flex; gap:8px; flex-wrap:wrap; min-height:28px}
+.chip{border:1.5px solid var(--ink); border-radius:3px; padding:2px 8px; font-size:.78rem; font-weight:700; letter-spacing:.08em; text-transform:uppercase}
+.bidbox{display:flex; justify-content:space-between; align-items:flex-end; gap:12px; border-top:1px solid var(--line); border-bottom:1px solid var(--line); padding:10px 0}
+.bidlabel{color:var(--muted); font-size:.9rem; min-width:0}
+.bidnum{font-family:var(--font-display); font-weight:800; font-size:3.4rem; line-height:.9; color:var(--gold); font-variant-numeric:tabular-nums}
+#status{margin:0; min-height:1.5em; font-weight:500}
+.controls{display:grid; grid-template-columns:repeat(auto-fit,minmax(96px,1fr)); gap:8px}
+.bid,.pass{min-height:52px; border-radius:4px; font-family:var(--font-display); font-weight:800; font-size:1.2rem; letter-spacing:.04em; text-transform:uppercase; padding:4px 8px}
+.bid{background:var(--pc); color:var(--on-pc); border:0}
+.bid small{display:block; font-family:var(--font-body); font-size:.7rem; letter-spacing:.04em; font-weight:600; opacity:.9; text-transform:none}
+.pass{background:transparent; color:var(--ink); border:2px solid var(--ink)}
+button:disabled{opacity:.38; cursor:not-allowed}
+
+.rosters{display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:12px}
+.roster{min-width:0}
+.roster h3{font-size:1.1rem; font-weight:800; color:var(--c); margin-bottom:6px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.roster ol{list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:6px}
+.roster li{
+  display:grid; grid-template-columns:1fr auto; gap:2px 8px; padding:8px 10px; background:var(--panel);
+  border:1px solid var(--line); border-left:4px solid var(--c); border-radius:3px; min-width:0;
+}
+.roster li.empty{border-left-style:dashed; color:var(--muted); background:transparent; font-size:.9rem}
+.roster .pn{font-weight:700; min-width:0; overflow-wrap:anywhere}
+.roster .pp{font-family:var(--font-display); font-weight:800; font-size:1.2rem; font-variant-numeric:tabular-nums}
+.roster .pr{grid-column:1/-1; color:var(--muted); font-size:.72rem; letter-spacing:.08em; text-transform:uppercase}
+
+.final{display:flex; flex-direction:column; gap:16px}
+.verdict{font-size:clamp(2.2rem,10vw,3.6rem); font-weight:800}
+.verdict span{color:var(--gold)}
+.fgrid{display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:12px}
+.fteam{border-top:5px solid var(--c); background:var(--panel); border-left:1px solid var(--line); border-right:1px solid var(--line); border-bottom:1px solid var(--line); border-radius:4px; padding:12px; min-width:0; display:flex; flex-direction:column; gap:8px}
+.fteam.win{box-shadow:0 0 0 2px var(--gold)}
+.fteam h3{font-size:1.2rem; color:var(--c); overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.fteam .rk{font-size:.75rem; letter-spacing:.14em; text-transform:uppercase; color:var(--muted); font-weight:700}
+.total{font-family:var(--font-display); font-size:3rem; font-weight:800; line-height:1; font-variant-numeric:tabular-nums}
+.fteam ul{list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:4px; font-size:.9rem}
+.fteam li{display:flex; justify-content:space-between; gap:8px; border-bottom:1px solid var(--line); padding-bottom:4px; min-width:0}
+.fteam li span:first-child{min-width:0; overflow-wrap:anywhere}
+.fteam li b{font-variant-numeric:tabular-nums}
+.fteam .bonus{color:var(--gold); font-weight:700}
+.fteam .miss,.miss{color:var(--muted)}
+@media (prefers-reduced-motion: reduce){*{animation:none!important; transition:none!important}}
+
+:root{--c3:#7A3FA0}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--c3:#C79BF0}}
+:root[data-theme="dark"]{--c3:#C79BF0}
+.code{font-family:var(--font-display); font-size:clamp(3.5rem,18vw,6rem); font-weight:800; letter-spacing:.18em; line-height:1; color:var(--gold)}
+.row{display:flex; gap:8px; align-items:stretch}
+.row input{flex:1; text-transform:uppercase; letter-spacing:.2em; font-weight:700}
+.row .primary{min-height:0; padding:0 18px}
+.or{display:flex; align-items:center; gap:12px; color:var(--muted); font-size:.78rem; letter-spacing:.14em; text-transform:uppercase; font-weight:600}
+.or::before,.or::after{content:""; flex:1; height:1px; background:var(--line)}
+.plist{list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:6px}
+.plist li{border:1px solid var(--line); border-left:5px solid var(--c); padding:10px 12px; border-radius:3px; background:var(--bg); display:flex; justify-content:space-between; gap:8px; font-weight:600}
+.plist li small{color:var(--muted); font-weight:500}
+.leave{background:none; border:0; color:var(--muted); text-decoration:underline; font-size:.85rem; padding:4px 0; font-weight:600}
+.warn{color:var(--c1); font-weight:600; font-size:.9rem; margin:0; min-height:1.3em}
+.tag.me{visibility:visible}
+</style></head><body><main class="app">
+  <header class="top">
+    <h1>Cricket Draft Online</h1>
+    <span class="sub">Up to 4 players &middot; $80 each &middot; 6 slots</span>
+    <button class="leave" id="leaveBtn" type="button" hidden>Leave game</button>
+  </header>
+  <p class="warn" id="flash" aria-live="polite"></p>
+
+  <section id="home" class="card setup">
+    <h2>Draft with friends on separate phones</h2>
+    <dl class="rules">
+      <div><dt>1</dt><dd>One person hosts and gets a four-letter code.</dd></div>
+      <div><dt>2</dt><dd>Friends open this page, type the code and join.</dd></div>
+      <div><dt>3</dt><dd>The host starts. Bids show up live on every screen.</dd></div>
+    </dl>
+    <div class="field"><label for="myname">Your name</label><input type="text" id="myname" maxlength="12" autocomplete="off" placeholder="Player"></div>
+    <button class="primary" id="hostBtn" type="button">Host a new game</button>
+    <div class="or">or join one</div>
+    <div class="row">
+      <input type="text" id="codeIn" maxlength="4" autocomplete="off" placeholder="CODE" aria-label="Game code">
+      <button class="primary" id="joinBtn" type="button">Join</button>
+    </div>
+    <p class="warn" id="homeMsg" aria-live="polite"></p>
+    <p class="note" id="poolNote"></p>
+  </section>
+
+  <section id="wait" class="card" hidden><p id="waitmsg" class="note">Connecting&hellip;</p></section>
+
+  <section id="lobby" class="card setup" hidden>
+    <div class="field"><span class="legend">Game code</span><div class="code" id="lobbyCode"></div></div>
+    <p class="note">Friends open this same link, type the code and tap Join. Up to 4 players. Keep this page open on the host's phone, because it runs the game.</p>
+    <ul class="plist" id="plist"></ul>
+    <button class="primary" id="startBtn" type="button">Start the draft</button>
+    <p class="note" id="lobbyNote"></p>
+  </section>
+
+  <section id="game" hidden>
+    <div class="sides" id="sides"></div>
+    <div class="card stage" id="stage">
+      <div class="kicker" id="callno"></div>
+      <h2 id="pname">Ready?</h2>
+      <div class="chips" id="chips"></div>
+      <div class="bidbox"><div class="bidlabel" id="bidlabel"></div><div class="bidnum" id="bidnum"></div></div>
+      <p id="status" aria-live="polite"></p>
+      <div class="controls" id="bidctl" hidden></div>
+      <div class="controls" id="callctl"><button class="primary" id="callBtn" type="button"></button></div>
+    </div>
+    <div class="rosters" id="rosters"></div>
+  </section>
+
+  <section id="final" class="final" hidden></section>
+</main><script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script><script>if(!window.Peer){document.write('<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"><\/script>')}</script><script>
+(function(){
+"use strict";
+var $=function(s){return document.querySelector(s)};
+var N_MAX=4, SLOTS=6, START=80;
+var ROLE={BAT:"Batter",BOWL:"Bowler",AR:"All-rounder",WK:"Keeper-bat"};
+
+/* name, country, role, made-up rating */
+var RAW=[
+/* IND */
+["Sachin Tendulkar","IND","BAT",98],["Virat Kohli","IND","BAT",95],["Rohit Sharma","IND","BAT",90],["Sunil Gavaskar","IND","BAT",91],
+["Rahul Dravid","IND","BAT",88],["Virender Sehwag","IND","BAT",88],["Suryakumar Yadav","IND","BAT",86],["VVS Laxman","IND","BAT",86],
+["Shubman Gill","IND","BAT",85],["Gautam Gambhir","IND","BAT",84],["Shikhar Dhawan","IND","BAT",83],["Cheteshwar Pujara","IND","BAT",82],
+["Yashasvi Jaiswal","IND","BAT",82],["Sourav Ganguly","IND","BAT",82],["Mohammad Azharuddin","IND","BAT",81],["Shreyas Iyer","IND","BAT",80],
+["Ajinkya Rahane","IND","BAT",80],["Gundappa Viswanath","IND","BAT",80],["Ruturaj Gaikwad","IND","BAT",79],["MS Dhoni","IND","WK",91],
+["Rishabh Pant","IND","WK",83],["KL Rahul","IND","WK",80],["Sanju Samson","IND","WK",80],["Ishan Kishan","IND","WK",77],
+["Jasprit Bumrah","IND","BOWL",94],["Anil Kumble","IND","BOWL",86],["Zaheer Khan","IND","BOWL",84],["Mohammed Shami","IND","BOWL",82],
+["Mohammed Siraj","IND","BOWL",82],["Bishan Singh Bedi","IND","BOWL",82],["Harbhajan Singh","IND","BOWL",82],["Ravichandran Ashwin","IND","BOWL",81],
+["Kuldeep Yadav","IND","BOWL",80],["Bhagwat Chandrasekhar","IND","BOWL",80],["Javagal Srinath","IND","BOWL",80],["Bhuvneshwar Kumar","IND","BOWL",79],
+["Arshdeep Singh","IND","BOWL",78],["Yuzvendra Chahal","IND","BOWL",78],["Ravindra Jadeja","IND","AR",86],["Kapil Dev","IND","AR",87],
+["Hardik Pandya","IND","AR",84],["Yuvraj Singh","IND","AR",84],["Axar Patel","IND","AR",80],["Vinoo Mankad","IND","AR",80],
+["Irfan Pathan","IND","AR",78],["Ravi Shastri","IND","AR",78],["Krunal Pandya","IND","AR",72],["Deepak Chahar","IND","BOWL",74],
+["Rahul Chahar","IND","BOWL",68],
+/* AUS */
+["Don Bradman","AUS","BAT",99],["Ricky Ponting","AUS","BAT",91],["Steve Smith","AUS","BAT",90],["Allan Border","AUS","BAT",88],
+["Steve Waugh","AUS","BAT",88],["Matthew Hayden","AUS","BAT",88],["Greg Chappell","AUS","BAT",87],["David Warner","AUS","BAT",85],
+["Mark Waugh","AUS","BAT",85],["Michael Clarke","AUS","BAT",85],["Travis Head","AUS","BAT",84],["Michael Hussey","AUS","BAT",84],
+["Marnus Labuschagne","AUS","BAT",83],["Aaron Finch","AUS","BAT",80],["Justin Langer","AUS","BAT",80],["Dean Jones","AUS","BAT",80],
+["Usman Khawaja","AUS","BAT",79],["Adam Gilchrist","AUS","WK",92],["Rod Marsh","AUS","WK",82],["Ian Healy","AUS","WK",80],
+["Shane Warne","AUS","BOWL",95],["Dennis Lillee","AUS","BOWL",94],["Glenn McGrath","AUS","BOWL",93],["Pat Cummins","AUS","BOWL",90],
+["Mitchell Starc","AUS","BOWL",88],["Jeff Thomson","AUS","BOWL",87],["Brett Lee","AUS","BOWL",86],["Josh Hazlewood","AUS","BOWL",86],
+["Ray Lindwall","AUS","BOWL",86],["Nathan Lyon","AUS","BOWL",84],["Jason Gillespie","AUS","BOWL",82],["Adam Zampa","AUS","BOWL",80],
+["Keith Miller","AUS","AR",90],["Glenn Maxwell","AUS","AR",83],["Shane Watson","AUS","AR",82],["Richie Benaud","AUS","AR",84],
+["Andrew Symonds","AUS","AR",80],["Cameron Green","AUS","AR",79],["Mitchell Marsh","AUS","AR",78],["James Hopes","AUS","AR",68],
+/* ENG */
+["Jack Hobbs","ENG","BAT",92],["Joe Root","ENG","BAT",91],["Wally Hammond","ENG","BAT",90],["Len Hutton","ENG","BAT",90],
+["Alastair Cook","ENG","BAT",88],["Graham Gooch","ENG","BAT",86],["Kevin Pietersen","ENG","BAT",86],["Geoffrey Boycott","ENG","BAT",85],
+["David Gower","ENG","BAT",85],["Michael Vaughan","ENG","BAT",82],["Harry Brook","ENG","BAT",82],["Ian Bell","ENG","BAT",80],
+["Jonathan Trott","ENG","BAT",78],["Ben Duckett","ENG","BAT",78],["Jos Buttler","ENG","WK",86],["Alan Knott","ENG","WK",82],
+["Jonny Bairstow","ENG","WK",80],["James Anderson","ENG","BOWL",91],["Stuart Broad","ENG","BOWL",88],["Jim Laker","ENG","BOWL",88],
+["Fred Trueman","ENG","BOWL",87],["Bob Willis","ENG","BOWL",83],["Jofra Archer","ENG","BOWL",83],["Graeme Swann","ENG","BOWL",82],
+["Derek Underwood","ENG","BOWL",80],["Mark Wood","ENG","BOWL",78],["Ian Botham","ENG","AR",92],["Ben Stokes","ENG","AR",89],
+["Andrew Flintoff","ENG","AR",87],
+/* PAK */
+["Javed Miandad","PAK","BAT",88],["Babar Azam","PAK","BAT",88],["Inzamam-ul-Haq","PAK","BAT",86],["Hanif Mohammad","PAK","BAT",86],
+["Younis Khan","PAK","BAT",85],["Saeed Anwar","PAK","BAT",85],["Mohammad Yousuf","PAK","BAT",84],["Zaheer Abbas","PAK","BAT",83],
+["Fakhar Zaman","PAK","BAT",78],["Mohammad Rizwan","PAK","WK",82],["Wasim Akram","PAK","BOWL",94],["Waqar Younis","PAK","BOWL",91],
+["Shaheen Afridi","PAK","BOWL",87],["Shoaib Akhtar","PAK","BOWL",86],["Abdul Qadir","PAK","BOWL",84],["Mohammad Amir","PAK","BOWL",82],
+["Saqlain Mushtaq","PAK","BOWL",80],["Naseem Shah","PAK","BOWL",78],["Imran Khan","PAK","AR",92],["Shahid Afridi","PAK","AR",83],
+["Abdul Razzaq","PAK","AR",78],["Azhar Mahmood","PAK","AR",72],
+/* SA */
+["AB de Villiers","SA","BAT",96],["Graeme Pollock","SA","BAT",92],["Barry Richards","SA","BAT",88],["Hashim Amla","SA","BAT",87],
+["Graeme Smith","SA","BAT",84],["Faf du Plessis","SA","BAT",84],["Gary Kirsten","SA","BAT",82],["Jonty Rhodes","SA","BAT",80],
+["Aiden Markram","SA","BAT",78],["David Miller","SA","BAT",78],["Quinton de Kock","SA","WK",85],["Heinrich Klaasen","SA","WK",83],
+["Mark Boucher","SA","WK",80],["Dale Steyn","SA","BOWL",93],["Allan Donald","SA","BOWL",90],["Kagiso Rabada","SA","BOWL",86],
+["Morne Morkel","SA","BOWL",82],["Makhaya Ntini","SA","BOWL",80],["Anrich Nortje","SA","BOWL",80],["Imran Tahir","SA","BOWL",78],
+["Jacques Kallis","SA","AR",93],["Shaun Pollock","SA","AR",87],["Lance Klusener","SA","AR",82],["Herschelle Gibbs","SA","BAT",82],
+/* NZ */
+["Martin Crowe","NZ","BAT",87],["Kane Williamson","NZ","BAT",88],["Ross Taylor","NZ","BAT",84],["Stephen Fleming","NZ","BAT",82],
+["Martin Guptill","NZ","BAT",80],["Nathan Astle","NZ","BAT",80],["Brendon McCullum","NZ","WK",86],["Devon Conway","NZ","WK",80],
+["Tom Latham","NZ","WK",78],["Trent Boult","NZ","BOWL",85],["Tim Southee","NZ","BOWL",83],["Shane Bond","NZ","BOWL",82],
+["Kyle Jamieson","NZ","BOWL",78],["Richard Hadlee","NZ","AR",94],["Daniel Vettori","NZ","AR",84],["Chris Cairns","NZ","AR",82],
+["Daryl Mitchell","NZ","AR",78],["Jesse Ryder","NZ","BAT",74],
+/* WI */
+["Garry Sobers","WI","AR",98],["Viv Richards","WI","BAT",96],["Brian Lara","WI","BAT",94],["Everton Weekes","WI","BAT",90],
+["Clive Lloyd","WI","BAT",88],["Frank Worrell","WI","BAT",88],["Chris Gayle","WI","BAT",87],["Gordon Greenidge","WI","BAT",86],
+["Rohan Kanhai","WI","BAT",86],["Desmond Haynes","WI","BAT",85],["Shivnarine Chanderpaul","WI","BAT",84],["Carl Hooper","WI","BAT",78],
+["Shimron Hetmyer","WI","BAT",78],["Nicholas Pooran","WI","WK",80],["Jeff Dujon","WI","WK",78],["Shai Hope","WI","WK",78],
+["Malcolm Marshall","WI","BOWL",94],["Michael Holding","WI","BOWL",91],["Curtly Ambrose","WI","BOWL",92],["Courtney Walsh","WI","BOWL",90],
+["Joel Garner","WI","BOWL",90],["Andy Roberts","WI","BOWL",88],["Wes Hall","WI","BOWL",84],["Lance Gibbs","WI","BOWL",82],
+["Andre Russell","WI","AR",85],["Sunil Narine","WI","AR",84],["Kieron Pollard","WI","AR",80],["Dwayne Bravo","WI","AR",80],
+["Jason Holder","WI","AR",78],
+/* SL */
+["Kumar Sangakkara","SL","WK",92],["Mahela Jayawardene","SL","BAT",89],["Aravinda de Silva","SL","BAT",86],["Tillakaratne Dilshan","SL","BAT",82],
+["Arjuna Ranatunga","SL","BAT",80],["Muttiah Muralitharan","SL","BOWL",93],["Lasith Malinga","SL","BOWL",88],["Chaminda Vaas","SL","BOWL",86],
+["Rangana Herath","SL","BOWL",80],["Sanath Jayasuriya","SL","AR",88],["Angelo Mathews","SL","AR",78],["Wanindu Hasaranga","SL","AR",78],
+/* BAN */
+["Shakib Al Hasan","BAN","AR",85],["Tamim Iqbal","BAN","BAT",78],["Mushfiqur Rahim","BAN","WK",78],["Mustafizur Rahman","BAN","BOWL",78],
+/* AFG */
+["Rashid Khan","AFG","BOWL",89],
+/* ZIM */
+["Andy Flower","ZIM","WK",84],["Heath Streak","ZIM","AR",78]
+];
+
+function tier(r){return r>=92?"Legend":r>=85?"Superstar":r>=78?"Star":"Solid"}
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+function shuffle(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t}return a}
+function ord(n){return ["1st","2nd","3rd","4th"][n]}
+function clone(o){return JSON.parse(JSON.stringify(o))}
+function save(k,v){try{localStorage.setItem(k,v)}catch(e){}}
+function load(k){try{return localStorage.getItem(k)}catch(e){return null}}
+function drop(k){try{localStorage.removeItem(k)}catch(e){}}
+function flash(t){$("#flash").textContent=t||""}
+function show(id){["home","wait","lobby","game","final"].forEach(function(k){$("#"+k).hidden=(k!==id)})}
+
+/* ---------- pure game logic on a plain state object ---------- */
+function slotsLeft(g,i){return SLOTS-g.team[i].length}
+function maxBid(g,i){return slotsLeft(g,i)===0?0:g.budget[i]-(slotsLeft(g,i)-1)}
+function countAct(g){var c=0;for(var i=0;i<g.n;i++)if(g.act[i])c++;return c}
+function nextAct(g,from){for(var k=1;k<g.n;k++){var j=(from+k)%g.n;if(g.act[j])return j}return -1}
+function firstFrom(g,start){for(var k=0;k<g.n;k++){var j=(start+k)%g.n;if(g.act[j])return j}return -1}
+function award(g,reason){
+  var w=g.leader;
+  g.budget[w]-=g.bid;
+  g.team[w].push({i:g.cur,paid:g.bid});
+  g.sold++; g.phase="sold";
+  g.msg="Sold! "+RAW[g.cur][0]+" goes to "+g.names[w]+" for $"+g.bid+". "+(reason||"");
+}
+function doNext(g){
+  if(g.sold>=g.calls){g.phase="final";return}
+  g.cur=g.deck[g.deckPos]; g.deckPos++;
+  g.bid=0; g.leader=-1; g.msg="";
+  var elig=[];
+  for(var i=0;i<g.n;i++){g.act[i]=slotsLeft(g,i)>0; if(g.act[i])elig.push(i)}
+  if(elig.length===1){
+    g.leader=elig[0]; g.bid=1;
+    award(g,"Every other squad is full, so "+g.names[elig[0]]+" takes him at the $1 floor.");
+    return;
+  }
+  g.turn=firstFrom(g,g.sold%g.n);
+  g.phase="auction";
+}
+function doBid(g,amt){
+  var t=g.turn, nb=g.bid+amt; if(nb>maxBid(g,t))return false;
+  g.bid=nb; g.leader=t;
+  for(var i=0;i<g.n;i++){if(i!==t&&g.act[i]&&maxBid(g,i)<=g.bid)g.act[i]=false}
+  if(countAct(g)===1){award(g,"Nobody else could or would go higher.");return true}
+  g.turn=nextAct(g,t); return true;
+}
+function doPass(g){
+  var t=g.turn, nxt=nextAct(g,t);
+  g.act[t]=false;
+  var rem=countAct(g);
+  if(g.leader===-1){
+    if(rem===0){
+      g.deck.push(g.cur); g.phase="sold";
+      g.msg="No bids. "+RAW[g.cur][0]+" goes back into the pool.";
+      return;
+    }
+    g.turn=nxt; return;
+  }
+  if(rem===1){award(g,g.names[t]+" dropped out.");return}
+  g.turn=nxt;
+}
+
+/* ---------- peer-to-peer layer: the host's phone runs the game, others send actions ---------- */
+var ICE={iceServers:[
+  {urls:"stun:stun.l.google.com:19302"},
+  {urls:"stun:global.stun.twilio.com:3478"},
+  {urls:["turn:openrelay.metered.ca:80","turn:openrelay.metered.ca:443","turns:openrelay.metered.ca:443?transport=tcp"],username:"openrelayproject",credential:"openrelayproject"}
+]};
+var peer=null, hostConn=null, byCid={}, isHost=false, G=null, lobby=[], code=null, busy=false, lastPhase="";
+function getCid(){
+  var c=load("cdp_cid");
+  if(!c){c="p"+Math.random().toString(36).slice(2,10)+Date.now().toString(36); save("cdp_cid",c)}
+  return c;
+}
+var myId=getCid();
+function cleanStr(s){return String(s||"").trim().slice(0,12)||"Player"}
+function cleanName(){return cleanStr($("#myname").value)}
+function makeCode(){var L="ABCDEFGHJKMNPQRSTUVWXYZ",s="";for(var i=0;i<4;i++)s+=L.charAt(Math.floor(Math.random()*L.length));return s}
+function homeMsg(t){$("#homeMsg").textContent=t||""}
+function mySeat(){return G&&G.ids?G.ids.indexOf(myId):-1}
+function destroyPeer(){
+  var p=peer; peer=null; hostConn=null; byCid={};
+  if(p){try{p.destroy()}catch(e){}}
+}
+function goHome(){
+  destroyPeer(); code=null; G=null; lobby=[]; isHost=false; busy=false; lastPhase="";
+  drop("cdp_join"); drop("cdp_host"); flash(""); render();
+}
+function leave(){goHome()}
+function updateHome(){
+  var ok=!!window.Peer;
+  $("#hostBtn").disabled=!ok; $("#joinBtn").disabled=!ok;
+  if(!ok)homeMsg("Could not load the connection library. Check your internet and reload this page.");
+}
+
+/* host side */
+function publish(g){
+  g.rev=((G&&G.rev)||0)+1; G=g; lobby=G.lobby||[];
+  try{save("cdp_host",JSON.stringify({code:code,G:G}))}catch(e){}
+  render(); broadcast();
+}
+function broadcast(){
+  Object.keys(byCid).forEach(function(k){
+    var c=byCid[k];
+    if(c&&c.open){try{c.send({t:"state",G:G})}catch(e){}}
+  });
+}
+function onHello(conn,m){
+  var cid=String(m.cid||""); if(!cid||!G)return;
+  var name=cleanStr(m.name);
+  conn.cid=cid; byCid[cid]=conn;
+  if(G.phase==="lobby"){
+    var g=clone(G), found=false;
+    g.lobby.forEach(function(p){if(p.id===cid){p.name=name;found=true}});
+    if(!found){
+      if(g.lobby.length>=N_MAX){try{conn.send({t:"full"})}catch(e){} return}
+      g.lobby.push({id:cid,name:name});
+    }
+    publish(g);
+  }else if(G.ids&&G.ids.indexOf(cid)>=0){
+    try{conn.send({t:"state",G:G})}catch(e){}
+  }else{
+    try{conn.send({t:"closed"})}catch(e){}
+  }
+}
+function onGone(conn){
+  if(!conn.cid||byCid[conn.cid]!==conn)return;
+  delete byCid[conn.cid];
+  if(G&&G.phase==="lobby"&&conn.cid!==myId){
+    var g=clone(G);
+    g.lobby=g.lobby.filter(function(p){return p.id!==conn.cid});
+    publish(g);
+  }
+}
+function handleAction(cid,m){
+  if(!G||!m)return;
+  var seat=G.ids?G.ids.indexOf(cid):-1;
+  var g=clone(G);
+  if(m.t==="bid"){
+    var a=Number(m.amt);
+    if([1,2,5,10].indexOf(a)<0||g.phase!=="auction"||g.turn!==seat)return;
+    if(!doBid(g,a))return;
+  }else if(m.t==="pass"){
+    if(g.phase!=="auction"||g.turn!==seat)return;
+    doPass(g);
+  }else if(m.t==="next"){
+    if(seat<0||(g.phase!=="draw"&&g.phase!=="sold"))return;
+    doNext(g);
+  }else return;
+  publish(g);
+}
+function startHostPeer(c,fresh,name,tries){
+  destroyPeer();
+  var p=new Peer("cdraft-"+c,{config:ICE}); peer=p;
+  p.on("open",function(){
+    if(peer!==p)return;
+    isHost=true; code=c; flash("");
+    $("#hostBtn").disabled=false;
+    if(fresh){publish({code:c,host:myId,phase:"lobby",rev:0,lobby:[{id:myId,name:name}],created:Date.now()})}
+    else{render(); broadcast()}
+  });
+  p.on("connection",function(conn){
+    conn.on("data",function(m){
+      if(peer!==p||!m)return;
+      if(m.t==="hello")onHello(conn,m); else if(conn.cid)handleAction(conn.cid,m);
+    });
+    conn.on("close",function(){if(peer===p)onGone(conn)});
+  });
+  p.on("error",function(e){
+    if(peer!==p)return;
+    if(e&&e.type==="unavailable-id"){
+      if(fresh&&tries<6){startHostPeer(makeCode(),true,name,tries+1)}
+      else if(!fresh&&tries<12){flash("Taking your game back…");setTimeout(function(){if(peer===p)startHostPeer(c,false,name,tries+1)},3000)}
+      else{flash("Could not start the game. Try again.");goHome()}
+    }else{
+      flash("Connection problem ("+(e&&e.type?e.type:"error")+"). If it keeps happening, try another network.");
+      $("#hostBtn").disabled=false;
+    }
+  });
+  p.on("disconnected",function(){if(peer===p&&!p.destroyed){try{p.reconnect()}catch(e){}}});
+}
+function hostGame(){
+  if(!window.Peer)return;
+  var name=cleanName(); save("cdp_name",name); homeMsg("");
+  $("#hostBtn").disabled=true; drop("cdp_join"); flash("Creating your game…");
+  startHostPeer(makeCode(),true,name,0);
+}
+
+/* player side */
+function onHostMsg(m){
+  if(!m)return;
+  if(m.t==="state"&&m.G){
+    G=m.G; lobby=G.lobby||[]; flash("");
+    save("cdp_join",JSON.stringify({code:code,name:cleanName()}));
+    render();
+  }else if(m.t==="full"){homeMsg("That game is full.");goHome()}
+  else if(m.t==="closed"){homeMsg("That game already started. Ask the host for a new code.");goHome()}
+}
+function connectClient(c,name,first){
+  destroyPeer(); isHost=false; code=c; render();
+  var p=new Peer(undefined,{config:ICE}); peer=p;
+  var opened=false;
+  function retry(){
+    if(code!==c||isHost||peer!==p)return;
+    flash("Reconnecting…");
+    setTimeout(function(){if(code===c&&!isHost&&peer===p)connectClient(c,name,false)},3000);
+  }
+  p.on("open",function(){
+    if(peer!==p)return;
+    var conn=p.connect("cdraft-"+c,{reliable:true}); hostConn=conn;
+    conn.on("open",function(){opened=true; flash(""); conn.send({t:"hello",cid:myId,name:name})});
+    conn.on("data",onHostMsg);
+    conn.on("close",function(){retry()});
+    setTimeout(function(){
+      if(!opened&&peer===p){flash("Having trouble connecting. Some mobile networks block this. Try Wi-Fi.");retry()}
+    },15000);
+  });
+  p.on("error",function(e){
+    if(peer!==p)return;
+    if(e&&e.type==="peer-unavailable"&&first&&!G){homeMsg("No game with that code.");goHome()}
+    else retry();
+  });
+  p.on("disconnected",function(){if(peer===p&&!p.destroyed){try{p.reconnect()}catch(e){}}});
+}
+function joinGame(){
+  if(!window.Peer)return;
+  var c=($("#codeIn").value||"").trim().toUpperCase();
+  if(c.length!==4){homeMsg("Type the four-letter code.");return}
+  var name=cleanName(); save("cdp_name",name); homeMsg(""); drop("cdp_host");
+  connectClient(c,name,true);
+}
+
+/* actions from this phone */
+function send(m){
+  if(isHost)handleAction(myId,m);
+  else if(hostConn&&hostConn.open)hostConn.send(m);
+  else flash("Not connected to the host yet.");
+}
+function actBid(amt){if(!G||G.phase!=="auction"||G.turn!==mySeat())return; send({t:"bid",amt:amt})}
+function actPass(){if(!G||G.phase!=="auction"||G.turn!==mySeat())return; send({t:"pass"})}
+function actNext(){if(!G||mySeat()<0||(G.phase!=="draw"&&G.phase!=="sold"))return; send({t:"next"})}
+function actStart(){
+  if(!isHost||!G||G.phase!=="lobby")return;
+  var ps=G.lobby.slice(0,N_MAX); if(ps.length<2)return;
+  publish({
+    code:code,host:G.host,phase:"draw",n:ps.length,
+    ids:ps.map(function(p){return p.id}),names:ps.map(function(p){return p.name}),
+    budget:ps.map(function(){return START}),team:ps.map(function(){return []}),
+    deck:shuffle(RAW.map(function(_,i){return i})),deckPos:0,sold:0,cur:-1,bid:0,leader:-1,turn:0,act:[],msg:"",
+    calls:ps.length*SLOTS,created:G.created||Date.now()
+  });
+}
+
+/* ---------- render ---------- */
+function render(){
+  $("#leaveBtn").hidden=!code;
+  if(!code){show("home");updateHome();return}
+  if(!G){show("wait");return}
+  if(G.phase!==lastPhase){lastPhase=G.phase; window.scrollTo(0,0)}
+  if(G.phase==="lobby"){renderLobby();show("lobby");return}
+  if(G.phase==="final"){renderFinal();show("final");return}
+  renderGame();show("game");
+}
+function renderLobby(){
+  $("#lobbyCode").textContent=code;
+  var h="";
+  lobby.slice(0,N_MAX).forEach(function(p,i){
+    h+='<li style="--c:var(--c'+i+')"><span>'+esc(p.name)+(p.id===myId?" (you)":"")+'</span><small>'+(p.id===G.host?"Host":"Joined")+'</small></li>';
+  });
+  $("#plist").innerHTML=h||'<li style="--c:var(--line)"><span>Waiting for players…</span></li>';
+  var isHost=G.host===myId, n=Math.min(lobby.length,N_MAX);
+  $("#startBtn").hidden=!isHost; $("#startBtn").disabled=busy||n<2;
+  $("#lobbyNote").textContent=isHost?(n<2?"You need at least 2 players to start.":n+" players in. Start when everyone is here."):"Waiting for the host to start the draft.";
+}
+function renderGame(){
+  var n=G.n, seat=mySeat(), h="", rh="";
+  for(var i=0;i<n;i++){
+    var m=i===seat, active=G.phase==="auction"&&G.turn===i, pips="";
+    for(var k=0;k<SLOTS;k++)pips+='<i class="'+(k<G.team[i].length?"on":"")+'"></i>';
+    h+='<div class="side'+(active?" active":"")+'" style="--c:var(--c'+i+')"><span class="tag">'+(m?"Your bid":"To bid")+'</span><span class="who">'+esc(G.names[i])+(m?" (you)":"")+'</span><span class="cash">$'+G.budget[i]+'</span><span class="pips">'+pips+'</span></div>';
+    var li="";
+    for(var k2=0;k2<SLOTS;k2++){
+      var t=G.team[i][k2];
+      li+=t?'<li><span class="pn">'+esc(RAW[t.i][0])+'</span><span class="pp">$'+t.paid+'</span><span class="pr">'+ROLE[RAW[t.i][2]]+' &middot; '+RAW[t.i][1]+'</span></li>'
+           :'<li class="empty"><span>Empty slot '+(k2+1)+'</span></li>';
+    }
+    rh+='<div class="roster" style="--c:var(--c'+i+')"><h3>'+esc(G.names[i])+'’s squad</h3><ol>'+li+'</ol></div>';
+  }
+  $("#sides").innerHTML=h; $("#rosters").innerHTML=rh;
+  var stage=$("#stage"), bc=$("#bidctl"), cc=$("#callctl"), st=$("#status");
+  stage.style.setProperty("--pc","var(--c"+G.turn+")");
+  var callNo=Math.min(G.sold+(G.phase==="sold"?0:1),G.calls);
+  $("#callno").textContent="Call "+callNo+" of "+G.calls+" · referee";
+  if(G.phase==="draw"){
+    $("#pname").textContent="Ready?";
+    $("#chips").innerHTML="";
+    $("#bidlabel").textContent="Nobody has bid yet";
+    $("#bidnum").textContent="$0";
+    st.textContent="Anyone can make the first call. Bid from your $"+START+". The most you can spend on one pick is your cash minus $1 for each empty slot after it.";
+    bc.hidden=true; cc.hidden=seat<0;
+    $("#callBtn").textContent="Referee: call the first cricketer"; $("#callBtn").disabled=busy;
+    return;
+  }
+  var p=RAW[G.cur];
+  $("#pname").textContent=p[0];
+  $("#chips").innerHTML='<span class="chip">'+ROLE[p[2]]+'</span><span class="chip">'+p[1]+'</span><span class="chip">'+tier(p[3])+'</span>';
+  if(G.phase==="auction"){
+    var t2=G.turn, mine=t2===seat, mx=maxBid(G,t2);
+    $("#bidlabel").textContent=G.leader===-1?"No bids yet":"Held by "+G.names[G.leader];
+    $("#bidnum").textContent="$"+G.bid;
+    st.textContent=mine?"Your move. You can bid up to $"+mx+".":G.names[t2]+" is up. They can bid up to $"+mx+".";
+    cc.hidden=true;
+    if(seat<0){bc.hidden=true;st.textContent="You are watching. "+G.names[t2]+" is up.";return}
+    bc.hidden=false;
+    var b="";
+    [1,2,5,10].forEach(function(a){
+      var nb=G.bid+a, dis=!mine||busy||nb>mx;
+      b+='<button type="button" class="bid" data-a="'+a+'"'+(dis?" disabled":"")+'>'+(G.leader===-1?"Open $"+nb:"+$"+a+" <small>to $"+nb+"</small>")+'</button>';
+    });
+    b+='<button type="button" class="pass" data-pass="1"'+(mine&&!busy?"":" disabled")+'>'+(G.leader===-1?"Pass":"Drop out")+'</button>';
+    bc.innerHTML=b;
+    return;
+  }
+  var wasSold=G.leader!==-1;
+  $("#bidlabel").textContent=wasSold?"Sold to "+G.names[G.leader]:"Unsold";
+  $("#bidnum").textContent=wasSold?"$"+G.bid:"—";
+  st.textContent=G.msg;
+  bc.hidden=true; cc.hidden=seat<0;
+  $("#callBtn").textContent=G.sold>=G.calls?"See the verdict":"Referee: next cricketer";
+  $("#callBtn").disabled=busy;
+}
+
+$("#bidctl").addEventListener("click",function(e){
+  var b=e.target.closest("button"); if(!b||b.disabled)return;
+  if(b.getAttribute("data-pass"))actPass(); else actBid(parseInt(b.getAttribute("data-a"),10));
+});
+$("#callBtn").addEventListener("click",actNext);
+$("#startBtn").addEventListener("click",actStart);
+$("#hostBtn").addEventListener("click",hostGame);
+$("#joinBtn").addEventListener("click",joinGame);
+$("#leaveBtn").addEventListener("click",leave);
+$("#codeIn").addEventListener("keydown",function(e){if(e.key==="Enter")joinGame()});
+
+/* ---------- final ---------- */
+function evalTeam(t){
+  var sum=0,bat=0,bowl=0;
+  t.forEach(function(m){var r=RAW[m.i];sum+=r[3]; if(r[2]!=="BOWL")bat++; if(r[2]==="BOWL"||r[2]==="AR")bowl++});
+  var bb=bat>=3?15:0, bw=bowl>=3?15:0;
+  return {sum:sum,bat:bat,bowl:bowl,bb:bb,bw:bw,total:sum+bb+bw};
+}
+function renderFinal(){
+  var rows=[];
+  for(var i=0;i<G.n;i++){var x=evalTeam(G.team[i]);x.i=i;x.cash=G.budget[i];rows.push(x)}
+  rows.sort(function(a,b){return b.total-a.total||b.cash-a.cash});
+  var top=rows[0], tied=rows.filter(function(r){return r.total===top.total&&r.cash===top.cash});
+  var head, sub;
+  if(tied.length>1){
+    head='Dead <span>heat</span>';
+    sub=tied.map(function(r){return G.names[r.i]}).join(" and ")+" finished level on points and cash.";
+  }else{
+    head=esc(G.names[top.i])+' <span>wins</span>';
+    sub=top.total===rows[1].total?"Level on points, settled by unspent cash.":"Final scores include the ratings that stayed hidden during the auction.";
+  }
+  var h='<div class="card"><div class="kicker">The verdict</div><h2 class="verdict">'+head+'</h2><p class="note">'+esc(sub)+'</p></div><div class="fgrid">';
+  rows.forEach(function(x,rank){
+    var win=x.total===top.total&&x.cash===top.cash;
+    h+='<div class="fteam'+(win?" win":"")+'" style="--c:var(--c'+x.i+')"><span class="rk">'+ord(rank)+'</span><h3>'+esc(G.names[x.i])+(x.i===mySeat()?" (you)":"")+'</h3><div class="total">'+x.total+'</div><ul>';
+    G.team[x.i].slice().sort(function(a,b){return RAW[b.i][3]-RAW[a.i][3]}).forEach(function(m){
+      var r=RAW[m.i];
+      h+='<li><span>'+esc(r[0])+' <small class="miss">'+ROLE[r[2]]+' &middot; $'+m.paid+'</small></span><b>'+r[3]+'</b></li>';
+    });
+    h+='<li class="'+(x.bb?"bonus":"miss")+'"><span>Batting depth ('+x.bat+' batters)</span><b>'+(x.bb?"+15":"0")+'</b></li>';
+    h+='<li class="'+(x.bw?"bonus":"miss")+'"><span>Attack ('+x.bowl+' bowlers)</span><b>'+(x.bw?"+15":"0")+'</b></li>';
+    h+='<li class="miss"><span>Cash left</span><b>$'+x.cash+'</b></li></ul></div>';
+  });
+  h+='</div><button class="primary" id="againBtn" type="button">Back to start</button>';
+  $("#final").innerHTML=h;
+  $("#againBtn").addEventListener("click",leave);
+}
+
+/* ---------- boot ---------- */
+function boot(){
+  $("#poolNote").textContent=RAW.length+" cricketers in the pool, shown by role and tier only. Exact ratings are made up for fun and are revealed at the end. A squad scores its six ratings, plus 15 for batting depth (three or more batters) and 15 for a real attack (three or more bowlers). All-rounders count for both.";
+  var nm=load("cdp_name"); if(nm)$("#myname").value=nm;
+  render();
+  if(!window.Peer)return;
+  var h=load("cdp_host");
+  if(h){
+    try{
+      var o=JSON.parse(h);
+      if(o&&o.G&&o.code&&o.G.phase!=="final"){G=o.G; code=o.code; lobby=G.lobby||[]; isHost=true; render(); startHostPeer(o.code,false,"",0); return}
+    }catch(e){}
+  }
+  var j=load("cdp_join");
+  if(j){
+    try{
+      var q=JSON.parse(j);
+      if(q&&q.code){code=q.code; render(); connectClient(q.code,q.name||"Player",false)}
+    }catch(e){}
+  }
+}
+boot();
+})();
+</script></body></html>
